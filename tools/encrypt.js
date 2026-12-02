@@ -73,7 +73,17 @@ ${b64}
   form.addEventListener("submit",function(e){e.preventDefault();var v=pw.value.trim();if(v)open(v,false);});
   // same tab, already opened once: no need to type it again after a reload
   var kept=null;try{kept=sessionStorage.getItem(KEEP);}catch(e){}
-  if(kept)open(kept,true);
+  // A link may carry the password after the # (that part is not sent to the server): #k=<password>, or
+  // #13&k=<password> to open at a page. It is taken out of the address at once, so that it is not left on the
+  // screen; whatever else stood after the # (the page) stays.
+  var fromLink=null;
+  try{
+    var parts=location.hash.slice(1).split("&"),rest=[];
+    for(var n=0;n<parts.length;n++){if(fromLink===null&&parts[n].slice(0,2)==="k=")fromLink=decodeURIComponent(parts[n].slice(2)).trim();else if(parts[n])rest.push(parts[n]);}
+    if(fromLink!==null)history.replaceState(null,"",location.pathname+location.search+(rest.length?"#"+rest.join("&"):""));
+  }catch(e){}
+  if(fromLink)open(fromLink,false).then(function(ok){if(!ok){say("連結裡的密碼不正確，請手動輸入。");if(kept)open(kept,true);}});
+  else if(kept)open(kept,true);
 })();
 </script>
 </body></html>
